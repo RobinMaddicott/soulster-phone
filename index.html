@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b1a">
+<title>SOULSTER</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="phone.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SOULSTER">
+</head>
+<body>
+<div id="turn"><div class="ph"></div><p>Turn your phone sideways<br>to play SOULSTER</p></div>
+<div id="wrap">
+  <canvas id="game" width="384" height="216"></canvas>
+</div>
+<div id="touch">
+  <div id="pad">
+    <button class="tb" id="tUp" data-b="up">&#9650;</button>
+    <button class="tb" id="tLeft" data-b="left">&#9664;</button>
+    <button class="tb" id="tRight" data-b="right">&#9654;</button>
+    <button class="tb" id="tDown" data-b="down">&#9660;</button>
+  </div>
+  <div id="abtns">
+    <button class="tb round" id="tB" data-b="b">B</button>
+    <button class="tb round" id="tA" data-b="a">A</button>
+  </div>
+  <button class="tb" id="tMenu" data-b="menu">MENU</button>
+  <button class="tb" id="tFull" data-b="full">FULL</button>
+</div>
+<script src="js/core.js"></script>
+<script src="js/font.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/categories.js"></script>
+<script src="js/creatures.js"></script>
+<script src="js/cards-water.js"></script>
+<script src="js/cards-fire.js"></script>
+<script src="js/cards-nature.js"></script>
+<script src="js/cards-cursed.js"></script>
+<script src="js/cards-magic.js"></script>
+<script src="js/cards-universal.js"></script>
+<script src="js/cards-cute.js"></script>
+<script src="js/cards-heavenly.js"></script>
+<script src="js/cards-demonic.js"></script>
+<script src="js/cards-spirits.js"></script>
+<script src="js/cards-glitch.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/npcs.js"></script>
+<script src="js/world.js"></script>
+<script src="js/tapwalk.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/packs.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/souls.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/story.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/trade.js"></script>
+<script src="js/menus.js"></script>
+<script src="js/creator.js"></script>
+<script src="js/sidequests.js"></script>
+<script src="js/main.js"></script>
+<script>
+// phone version: always touch controls, keep it sideways, offline copy
+document.body.classList.add('touch'); if (typeof sizeScreen === 'function') sizeScreen();
+try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
