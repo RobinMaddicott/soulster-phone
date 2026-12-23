@@ -66,7 +66,7 @@ class MenuScene {
   useItem(k) { const it = ITEMS[k]; if (!it.heal && !it.cure) return; const m = playerStats().maxHp; if (it.heal && playerHp() >= m) { sfx('error'); toast('You are already healthy!', '#ff5a5a'); return; }
     SV.items[k]--; if (it.heal) SV.hp = Math.min(m, playerHp() + Math.round(m * it.heal)); sfx('heal'); toast('Health: ' + SV.hp + '/' + m, 'g'); }
   draw() {
-    drawWorld(false); g.globalAlpha = 0.6; rect(0, 0, W, H, '#05030a'); g.globalAlpha = 1;
+    drawWorld(false); g.globalAlpha = 0.6; fillAll('#05030a'); g.globalAlpha = 1;
     // tabs
     let x = 4; MENU_TABS.forEach((t, i) => { const w = textW(t) + 10; const sel = i === this.tab; panel(x, 3, w, 14, sel ? 'gold' : 'dark'); text(t, x + 5, 8, sel ? 'Y' : '#c8c0e0');
       HITS.push({ x, y: 3, w, h: 14, fn: () => this.setTab(i) }); x += w + 2; });
@@ -149,12 +149,13 @@ class TitleScene {
   }
   update(dt) { this.t += dt; if (topScene() !== this) return; listMenu(this.items(), W / 2 - 58, 142, 116, 4, this.st, { lh: 13 }); }
   draw() {
-    const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#05030a'); grd.addColorStop(1, '#2a1650'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
-    drawParticles('stars', this.t * 10, 0, THEMES.universal);
+    const grd = g.createLinearGradient(0, -OY, 0, VH - OY); grd.addColorStop(0, '#05030a'); grd.addColorStop(1, '#2a1650'); g.fillStyle = grd; g.fillRect(-OX, -OY, VW, VH);
+    fullView(() => drawParticles('stars', this.t * 10, 0, THEMES.universal));
     drawRays(W / 2, 70, RAINBOW, 21, 300, 0.08, 0.06);
-    // a fan of glowing cards
-    [0, 6, 1, 5, 2, 4, 3].forEach(i => { const c = this.cards[i], d = Math.abs(i - 3); drawCard(c, Math.round(W / 2 - CARD_W / 2 + (i - 3) * 50), Math.round(-14 + d * 6 + Math.sin(this.t * 1.2 + i) * 2), this.t); });
-    const fd = g.createLinearGradient(0, 34, 0, 68); fd.addColorStop(0, 'rgba(5,3,10,0)'); fd.addColorStop(1, 'rgba(5,3,10,1)'); g.fillStyle = fd; g.fillRect(0, 34, W, 34); rect(0, 68, W, H, '#05030a');
+    // a fan of glowing cards, spread over the whole width
+    const gap = Math.min(90, Math.round(50 * VW / W)), up = Math.min(OY, 30);
+    [0, 6, 1, 5, 2, 4, 3].forEach(i => { const c = this.cards[i], d = Math.abs(i - 3); drawCard(c, Math.round(W / 2 - CARD_W / 2 + (i - 3) * gap), Math.round(-14 - up + d * 6 + Math.sin(this.t * 1.2 + i) * 2), this.t); });
+    const fd = g.createLinearGradient(0, 34, 0, 68); fd.addColorStop(0, 'rgba(5,3,10,0)'); fd.addColorStop(1, 'rgba(5,3,10,1)'); g.fillStyle = fd; g.fillRect(-OX, 34, VW, 34); rect(-OX, 68, VW, VH, '#05030a');
     drawRays(W / 2, 92, RAINBOW, 21, 260, 0.08, 0.05);
     // the logo
     const bob = Math.round(Math.sin(this.t * 1.5) * 2);
@@ -197,7 +198,7 @@ class NameScene {
     if (PRESS.b) { this.name = this.name.slice(0, -1); }
   }
   draw() {
-    rect(0, 0, W, H, '#0d0a16'); drawParticles('stars', 0, 0, THEMES.universal);
+    fillAll('#0d0a16'); fullView(() => drawParticles('stars', 0, 0, THEMES.universal));
     text(this.o.title || 'WHAT IS YOUR NAME?', W / 2, 20, 'Y', { align: 'center', scale: 2 });
     panel(W / 2 - 70, 40, 140, 20, 'gold'); text(this.name + (Math.floor(TIME * 3) % 2 ? '_' : ''), W / 2, 47, 'W', { align: 'center' });
     this.keys.forEach((k, i) => { const x = W / 2 - 98 + (i % 7) * 28, y = 72 + Math.floor(i / 7) * 22, w = 24, sel = i === this.sel;

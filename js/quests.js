@@ -60,7 +60,6 @@ function questDone(id) {
   saveGame();
 }
 function questTick() {
-  if (typeof sideTick === 'function') sideTick();
   for (const q of QUESTS) {
     if (questIsDone(q.id) || !q.goal) continue;
     if (q.given && !questActive(q.id)) continue;

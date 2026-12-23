@@ -155,7 +155,7 @@ for (const c of ALL_CATS) {
 npc('dealer', { name: 'Hooded Dealer', map: 'forest', x: 20, y: 8, dir: 'down', look: { skin: '#3a3448', hair: '#1a1020', style: 'bald', shirt: '#1a1020', pants: '#1a1020', hat: '#2a1a3a', cape: '#2a1a3a', glasses: '#7dff9a', shoes: '#1a1020' },
   async talk() {
     if (!F('metDealer')) { setFlag('metDealer');
-      await say('dealer', ['Psst. Hey. Kid. Over here.', 'You found the woods. Not many do. Wanna see something you have NEVER seen before?', 'Cards. But not THOSE cards. ??? cards. No category. No god. Well... no god that anyone admits to.']);
+      await say('dealer', ['Psst. Hey. Kid. Over here.', 'You found the woods. Not many do. Wanna see something you have NEVER seen before?', 'Cards. But not THOSE cards. ??? cards. No category. No god. Well... no god that anyone admits to.', 'Buy one shadow at a time... or a whole ??? PACK, if you are feeling brave.']);
       questTick(); }
     else await say('dealer', pick(['Back again? The shadows missed you.', 'Psst. New stock. Fresh from... somewhere.', 'Keep your voice down. The trees gossip.']));
     openShop('dealer');

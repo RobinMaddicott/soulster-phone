@@ -1,9 +1,8 @@
-/* SOULSTER: a pixel canvas scaled up by a whole number (crisp pixels), touch buttons on phones */
+/* SOULSTER: a pixel canvas that fills the whole screen (sized by sizeScreen in js/core.js), touch buttons on phones */
 html, body { margin: 0; height: 100%; background: #0d0b1a; overflow: hidden; touch-action: none;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-#wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#wrap { position: fixed; inset: 0; overflow: hidden; }
 #game { image-rendering: pixelated; image-rendering: crisp-edges; display: block; background: #000; }
-body.portrait #wrap { align-items: flex-start; padding-top: env(safe-area-inset-top); }
 
 #touch { display: none; }
 body.touch #touch { display: block; }
@@ -19,7 +18,7 @@ body.touch #touch { display: block; }
 body.portrait #tMenu { top: auto; bottom: 190px; }
 body.portrait #tFull { top: auto; bottom: 190px; right: 100px; }
 
-/* PHONE HELD SIDEWAYS (body.land, set by sizeScreen): the game in the middle, controls in their own side bands.
+/* PHONE HELD SIDEWAYS (body.land, set by sizeScreen): the world fills the screen, menus stay in the middle, controls lie over the left and right sides.
    --band = width of each band, --side = notch space, --bs = d-pad button, --ab = A/B button (all set by sizeScreen) */
 body.land #tUp, body.land #tDown, body.land #tLeft, body.land #tRight { width: var(--bs); height: var(--bs); font-size: calc(var(--bs) * .38); border-width: 2px; border-radius: 10px; }
 body.land #tLeft  { left: calc(var(--side) + 6px); bottom: calc(18px + var(--bs) + 2px); }

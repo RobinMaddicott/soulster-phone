@@ -272,7 +272,7 @@ class BattleScene {
     SV.history.unshift({ name: foe.name, card: foe.card.n, result: res, level: foe.level, when: Date.now() }); SV.history = SV.history.slice(0, 40);
     if (res === 'win') {
       this.anim.foe.alpha = 0.3; sfx('faint'); stopMusic(); sfx('win');
-      this.banner = { s: 'VICTORY!', c: '#fee761', t: 0, stay: true }; for (let i = 0; i < 70; i++) this.confetti.push({ x: rnd() * W, y: -10 - rnd() * 60, vx: (rnd() - 0.5) * 30, vy: 40 + rnd() * 50, c: ['#fee761', '#ff5ad2', '#3aa0ff', '#63c74d', '#ff7a20'][i % 5], t: 0 });
+      this.banner = { s: 'VICTORY!', c: '#fee761', t: 0, stay: true }; for (let i = 0; i < 70 * VW / W; i++) this.confetti.push({ x: rnd() * VW - OX, y: -OY - 10 - rnd() * 60, vx: (rnd() - 0.5) * 30, vy: 40 + rnd() * 50, c: ['#fee761', '#ff5ad2', '#3aa0ff', '#63c74d', '#ff7a20'][i % 5], t: 0 });
       await this.say(foe.name + ' is defeated!');
       SV.wins++; SV.beaten[o.id] = (SV.beaten[o.id] || 0) + 1;
       const first = SV.beaten[o.id] === 1, coins = Math.round((o.coins || 30) * (first ? 1 : 0.6));
@@ -299,16 +299,18 @@ class BattleScene {
     const sx = this.shake ? Math.round((rnd() - 0.5) * 6 * this.shake) : 0, sy = this.shake ? Math.round((rnd() - 0.5) * 4 * this.shake) : 0;
     g.save(); g.translate(sx, sy);
     // background: sky, far hills, two battle platforms
-    const grd = g.createLinearGradient(0, 0, 0, H); const sky = mp && mp.world ? T.sky : '#7ec8f0'; grd.addColorStop(0, col(sky)); grd.addColorStop(1, shade(sky, 0.25)); g.fillStyle = grd; g.fillRect(-4, -4, W + 8, H + 8);
+    const grd = g.createLinearGradient(0, -OY, 0, H); const sky = mp && mp.world ? T.sky : '#7ec8f0'; grd.addColorStop(0, col(sky)); grd.addColorStop(1, shade(sky, 0.25)); g.fillStyle = grd; g.fillRect(-OX - 4, -OY - 4, VW + 8, VH + 8);
     if (this.o.boss || (mp && mp.world)) drawRays(W / 2, -40, [CAT[foe.cat].c1, CAT[foe.cat].c3], 12, 400, 0.05, 0.08);
-    for (let i = 0; i < 6; i++) { g.fillStyle = col(shade(T.ground, -0.25 + i * 0.02)); g.beginPath(); g.arc(i * 80 - 20, 118, 60 + (i % 2) * 20, Math.PI, 0); g.fill(); }
-    rect(-4, 110, W + 8, H, T.ground); for (let x = 0; x < W; x += 16) rect(x + (x % 32 ? 4 : 0), 112 + (x % 48 ? 3 : 9), 6, 1, shade(T.ground, -0.15));
+    const more = Math.ceil(OX / 80);   // extra hills for wide screens
+    for (let i = -more; i < 6 + more; i++) { g.fillStyle = col(shade(T.ground, -0.25 + ((i % 6 + 6) % 6) * 0.02)); g.beginPath(); g.arc(i * 80 - 20, 118, 60 + (i % 2) * 20, Math.PI, 0); g.fill(); }
+    rect(-OX - 4, 110, VW + 8, VH, T.ground); for (let x = -Math.ceil(OX / 16) * 16; x < W + OX; x += 16) rect(x + (x % 32 ? 4 : 0), 112 + (x % 48 ? 3 : 9), 6, 1, shade(T.ground, -0.15));
+    for (let y = 134; y < H + OY; y += 14) for (let x = -Math.ceil(OX / 40) * 40; x < W + OX; x += 40) rect(x + hash(x, y) * 36, y + hash(y, x) * 9, 6, 1, shade(T.ground, -0.12));
     const plat = (x, y, w) => { g.fillStyle = col(shade(T.ground, -0.3)); g.beginPath(); g.ellipse(x, y, w, w * 0.25, 0, 0, 7); g.fill(); g.fillStyle = col(shade(T.ground, 0.15)); g.beginPath(); g.ellipse(x, y - 2, w - 4, w * 0.22, 0, 0, 7); g.fill(); };
     plat(294, 86, 52); plat(84, 150, 60);
     // fighters
     const intro = 1 - Math.pow(1 - this.intro, 3);
-    this.drawFighter(foe, 262 + (1 - intro) * 140, 22);
-    this.drawFighter(me, 52 - (1 - intro) * 140, 58);
+    this.drawFighter(foe, 262 + (1 - intro) * (140 + OX), 22);
+    this.drawFighter(me, 52 - (1 - intro) * (140 + OX), 58);
     // particles and damage numbers
     for (const p of this.fx) { const k = p.t / p.life; g.globalAlpha = 1 - k; const x = p.x + p.vx * p.t, y = p.y + p.vy * p.t + (p.kind === 'up' ? -30 * p.t : 90 * p.t * p.t); rect(x, y, 2, 2, p.c); }
     g.globalAlpha = 1;
@@ -320,7 +322,7 @@ class BattleScene {
     g.restore();
     for (const p of this.confetti) rect(p.x + p.vx * p.t + Math.sin(p.t * 6 + p.x) * 4, p.y + p.vy * p.t, 3, 2, p.c);
     if (this.banner) { const b = this.banner, k = Math.min(1, b.t * 5), a = b.stay ? 1 : Math.max(0, 1 - Math.max(0, b.t - 0.8) * 3); if (a > 0) { g.globalAlpha = a; text(b.s, W / 2, 52 - (1 - k) * 12, b.c, { align: 'center', scale: b.stay ? 3 : 2, outline: '#1a0e30' }); g.globalAlpha = 1; } else if (!b.stay) this.banner = null; }
-    if (this.flash) { g.globalAlpha = this.flash; rect(0, 0, W, H, '#ffffff'); g.globalAlpha = 1; }
+    if (this.flash) { g.globalAlpha = this.flash; fillAll('#ffffff'); g.globalAlpha = 1; }
     // health boxes
     this.drawBox(foe, 10, 10); this.drawBox(me, W - 150, 100);
     // soul burst meter under your box
@@ -358,7 +360,7 @@ class BattleScene {
       const lines = wrap(this.msg, W - 30); lines.slice(0, 4).forEach((l, i) => text(l, 14, H - 46 + i * 10, 'W'));
       if (this.msgWait && Math.floor(TIME * 3) % 2) text('▼', W - 16, H - 14, 'Y');
     }
-    if (this.cine > 0) { const k = 1 - this.cine / 1.6, C = CAT[me.cat]; g.globalAlpha = Math.min(1, this.cine * 2, k * 4) * 0.92; rect(0, 0, W, H, '#05030a'); drawRays(W / 2, H / 2 - 20, [C.c1, C.c3, 'W'], 18, 320, 0.9, 0.35); const art = cardArt(me.card), sz = 60 + k * 60; g.drawImage(art, W / 2 - sz / 2, H / 2 - 20 - sz / 2, sz, sz); text('SOUL BURST!', W / 2, H / 2 + 36, 'Y', { align: 'center', scale: 2, outline: '#5c1048' }); g.globalAlpha = 1; }
+    if (this.cine > 0) { const k = 1 - this.cine / 1.6, C = CAT[me.cat]; g.globalAlpha = Math.min(1, this.cine * 2, k * 4) * 0.92; fillAll('#05030a'); drawRays(W / 2, H / 2 - 20, [C.c1, C.c3, 'W'], 18, 320, 0.9, 0.35); const art = cardArt(me.card), sz = 60 + k * 60; g.drawImage(art, W / 2 - sz / 2, H / 2 - 20 - sz / 2, sz, sz); text('SOUL BURST!', W / 2, H / 2 + 36, 'Y', { align: 'center', scale: 2, outline: '#5c1048' }); g.globalAlpha = 1; }
   }
   drawFighter(f, x, y) {
     const a = this.anim[f.side], C = CAT[f.cat], art = cardArt(f.card);

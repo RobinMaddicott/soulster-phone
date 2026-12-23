@@ -2,7 +2,7 @@
 // A loading screen draws the 500 card pictures first (a few per frame) so the game never stutters later.
 let LAST = 0, LOAD_I = 0, LOADED = false, STEP_TIMER = null;
 const LOADING = { update() {}, draw() {
-  rect(0, 0, W, H, '#05030a'); const k = LOAD_I / CARDS.length;
+  fillAll('#05030a'); const k = LOAD_I / CARDS.length;
   text('SOULSTER', W / 2, 80, 'Y', { align: 'center', scale: 3, outline: '#5c1048' });
   text('DRAWING ' + CARDS.length + ' CREATURES...', W / 2, 112, '#c8c0e0', { align: 'center' });
   rect(W / 2 - 80, 124, 160, 6, '#1a1428'); rect(W / 2 - 79, 125, Math.round(158 * k), 4, '#ff5ad2');
@@ -28,7 +28,7 @@ function frameStep(dt) {
 }
 let HITS_TOP = 0;   // HITS before this index belong to scenes underneath (not clickable)
 function drawAll(dt) {
-  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1;
+  g.setTransform(1, 0, 0, 1, OX, OY); g.imageSmoothingEnabled = false; g.globalAlpha = 1;
   // draw from the last scene that covers the whole screen
   let start = 0; for (let i = SCENES.length - 1; i >= 0; i--) { const s = SCENES[i]; if (!s.overlay && !(s instanceof TalkScene)) { start = i; break; } }
   let faded = false;
@@ -60,4 +60,5 @@ window.GAME = GAME;
 // start (scripts load at the end of the page, so the canvas exists)
 addEventListener('keydown', e => { if (TYPING_HOOK && TYPING_HOOK(e)) e.stopImmediatePropagation(); }, true);
 goScene(LOADING);
+addEventListener('resize', () => { HITS = []; drawAll(0); });   // a new size wipes the picture (sizeScreen in core.js): draw it again at once, no black flash
 requestAnimationFrame(loop);

@@ -93,7 +93,7 @@ class CreatorScene {
     if (PRESS.b) { if (this.tab > 0) { this.tab--; this.row = 0; sfx('move'); } else if (this.mode === 'mirror') popScene(this); }
   }
   draw() {
-    rect(0, 0, W, H, '#0d0a16'); drawParticles('stars', 0, 0, THEMES.universal);
+    fillAll('#0d0a16'); fullView(() => drawParticles('stars', 0, 0, THEMES.universal));
     // tabs
     const tw = this.mode === 'mirror' ? 100 : 56;
     this.tabs.forEach((name, i) => {

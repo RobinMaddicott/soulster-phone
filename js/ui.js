@@ -98,7 +98,7 @@ function fade(to, secs = 0.35, colour = '#000') {
   FADE_TO = to; FADE_COL = colour; const from = FADE;
   return new Promise(res => { const start = TIME; const step = () => { const t = Math.min(1, (TIME - start) / secs); FADE = lerp(from, to, t); if (t >= 1 || FAST) { FADE = to; res(); } else setTimeout(step, 16); }; step(); });
 }
-function drawFade() { if (FADE > 0.001) { g.globalAlpha = FADE; rect(0, 0, W, H, FADE_COL); g.globalAlpha = 1; } }
+function drawFade() { if (FADE > 0.001) { g.globalAlpha = FADE; fillAll(FADE_COL); g.globalAlpha = 1; } }
 let FAST = false;   // the test robot skips waiting
 function wait(secs) { return new Promise(res => { if (FAST) return res(); const end = TIME + secs; const step = () => (TIME >= end || FAST ? res() : setTimeout(step, 16)); step(); }); }
 

@@ -41,10 +41,10 @@ class ShopScene {
       if (!sp.length) L.push({ label: 'No spare cards', disabled: true, desc: 'Open more packs and come back!' });
     }
     if (this.id === 'dealer') {
-      const st = dealerStock();
+      const st = dealerStock(), n = SECRET_CARDS.filter(c => have(c.id)).length;
+      L.push({ label: PACKS.glitch.name, right: PACKS.glitch.price, c: '#7dff9a', desc: PACKS.glitch.desc + ' You have ' + n + '/50.', pack: 'glitch', fn: () => this.buyPack('glitch') });   // first in the list, so nobody misses it
       st.forEach((id, i) => { const c = CARD[id], p = DEALER_PRICE[c.r];
         L.push({ label: '??? ' + RAR[c.r].name, right: p, c: RAR[c.r].c, shadow: c, desc: 'A ' + RAR[c.r].name + ' ??? card. You only see its shadow until you pay.' + (have(c.id) ? ' (Psst: you might have this one already...)' : ''), fn: () => this.buyGlitch(i) }); });
-      L.push({ label: PACKS.glitch.name, right: PACKS.glitch.price, desc: PACKS.glitch.desc, pack: 'glitch', fn: () => this.buyPack('glitch') });
       L.push({ label: 'Ask about ???', desc: 'What ARE these cards?', fn: () => runScript(async () => { await say('dealer', pick(DEALER_TALK)); }) });
     }
     const ex = this.id !== 'vince' && this.id !== 'dealer' && WORLD.map && WORLD.map.exit;
@@ -95,7 +95,7 @@ class ShopScene {
     this.list = this.items(); listMenu(this.list, 14, 34, 200, 14, this.st, { lh: 11, passive: false });
   }
   draw() {
-    drawWorld(false); g.globalAlpha = 0.55; rect(0, 0, W, H, '#05030a'); g.globalAlpha = 1;
+    drawWorld(false); g.globalAlpha = 0.55; fillAll('#05030a'); g.globalAlpha = 1;
     panel(6, 6, 216, H - 12, 'dark'); text(this.title(), 14, 14, 'Y');
     const s = String(SV.coins); draw(coinIcon(), 196 - textW(s), 13); text(s, 214, 14, 'Y', { align: 'right' });
     rect(12, 24, 204, 1, '#3a2a60');
@@ -134,7 +134,7 @@ class FinderScene {
     if (PRESS.b) { sfx('close'); popScene(this); this.done(null); }
   }
   draw() {
-    rect(0, 0, W, H, '#0d0a16'); text('CARD FINDER: CHOOSE A MISSING CARD', 8, 6, 'Y');
+    fillAll('#0d0a16'); text('CARD FINDER: CHOOSE A MISSING CARD', 8, 6, 'Y');
     this.list.forEach((c, i) => {
       const x = 8 + (i % 8) * 30, y = 18 + Math.floor(i / 8) * 34;
       g.drawImage(cardMissing(c), x, y, 27, 34);

@@ -89,6 +89,7 @@ function packCanvas(type) {
 
 // rotating light rays behind something
 function drawRays(x, y, colours, n = 14, len = 240, spin = 0.4, alpha = 0.35) {
+  len = Math.max(len, VW, VH);   // always past the edges of the screen
   g.save(); g.translate(x, y); g.rotate(TIME * spin);
   for (let i = 0; i < n; i++) { g.globalAlpha = alpha; g.fillStyle = col(colours[i % colours.length]); g.beginPath(); g.moveTo(0, 0);
     const a = i / n * Math.PI * 2, b = a + Math.PI / n; g.lineTo(Math.cos(a) * len, Math.sin(a) * len); g.lineTo(Math.cos(b) * len, Math.sin(b) * len); g.fill(); }
@@ -130,7 +131,7 @@ class PackScene {
     }
   }
   draw() {
-    g.globalAlpha = 0.86; rect(0, 0, W, H, '#07050d'); g.globalAlpha = 1;
+    g.globalAlpha = 0.86; fillAll('#07050d'); g.globalAlpha = 1;
     const P = PACKS[this.type], cx = W / 2, cy = H / 2;
     if (this.phase === 'shake') {
       drawRays(cx, cy, [P.colour2, '#ffffff'], 12, 200, 0.3, 0.12);
@@ -147,12 +148,12 @@ class PackScene {
       const pc = packCanvas(this.type);
       g.drawImage(pc, 0, 18, PACK_W, PACK_H - 18, cx - PACK_W / 2, cy - PACK_H / 2 + 18 + k * 120, PACK_W, PACK_H - 18);
       g.save(); g.translate(cx - PACK_W / 2 + k * 60, cy - PACK_H / 2 - k * 90); g.rotate(k * 1.5); g.drawImage(pc, 0, 0, PACK_W, 18, 0, 0, PACK_W, 18); g.restore();
-      g.globalAlpha = Math.max(0, 0.9 - k); rect(0, 0, W, H, '#ffffff'); g.globalAlpha = 1;
+      g.globalAlpha = Math.max(0, 0.9 - k); fillAll('#ffffff'); g.globalAlpha = 1;
       return;
     }
     if (this.phase === 'show') {
       const c = this.cards[this.i], r = RAR[c.r], x = cx - CARD_W / 2, y = cy - CARD_H / 2 - 4;
-      if (r.i >= 5) { drawRays(cx, y + CARD_H / 2, RAINBOW, 21, 300, 0.5, 0.35); if (this.t < 0.5) { g.globalAlpha = 1 - this.t * 2; rect(0, 0, W, H, '#ffffff'); g.globalAlpha = 1; } }
+      if (r.i >= 5) { drawRays(cx, y + CARD_H / 2, RAINBOW, 21, 300, 0.5, 0.35); if (this.t < 0.5) { g.globalAlpha = 1 - this.t * 2; fillAll('#ffffff'); g.globalAlpha = 1; } }
       else if (r.i === 4) drawRays(cx, y + CARD_H / 2, ['#ffcf40', '#fff6c8'], 16, 260, 0.4, 0.3);
       else if (r.i >= 2) drawRays(cx, y + CARD_H / 2, [r.c], 12, 200, 0.3, 0.15);
       // the flip: the back shrinks, the face grows

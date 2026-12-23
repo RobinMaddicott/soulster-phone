@@ -65,7 +65,8 @@ function paintTile(T, ch, v, themeId) {
     case 'O': rect(0, 0, TS, TS, '#d8d4c8'); rect(0, 0, 8, 8, '#c8c4b8'); rect(8, 8, 8, 8, '#c8c4b8'); rect(0, 15, TS, 1, '#b0aca0'); rect(15, 0, 1, TS, '#b0aca0'); break;
     case 'r': rect(0, 0, TS, TS, '#a23040'); rect(1, 1, 14, 14, '#c23a4a'); rect(3, 3, 10, 10, '#a23040'); rect(5, 5, 6, 6, '#e8c050'); break;
     case 'D': rect(0, 0, TS, TS, '#b07a4a'); rect(2, 4, 12, 9, '#6a4a3a'); rect(3, 5, 10, 7, '#8a6a4a'); for (let x = 4; x < 12; x += 2) rect(x, 6, 1, 5, '#6a4a3a'); break;
-    case 'X': rect(0, 0, TS, TS, '#120c18'); break;
+    case 'X': rect(0, 0, TS, TS, '#4a3038');   // the brick walls around a room
+      for (let r = 0; r < 4; r++) for (let i = -1; i < 2; i++) { const x = i * 8 + (r % 2 ? 4 : 0); rect(x, r * 4, 7, 3, (r + i) % 3 ? '#7a4a48' : '#6c403f'); rect(x, r * 4, 7, 1, '#8e5a54'); if (x + 16 < 20 && x < 0) { rect(x + 16, r * 4, 7, 3, (r + i) % 3 ? '#7a4a48' : '#6c403f'); rect(x + 16, r * 4, 7, 1, '#8e5a54'); } } break;
     case 'w': rect(0, 0, TS, TS, T.wall); for (let x = 2; x < TS; x += 6) rect(x, 0, 2, 12, shade(T.wall, -0.06)); rect(0, 12, TS, 4, T.wallTop); rect(0, 12, TS, 1, shade(T.wallTop, 0.2)); break;
     case 'G': rect(0, 0, TS, TS, T.wall); rect(0, 12, TS, 4, T.wallTop); rect(4, 0, 8, 12, '#c8a040'); rect(5, 1, 6, 10, '#bfe8ff'); rect(6, 2, 2, 3, '#ffffff'); rect(9, 6, 1, 3, '#e8f8ff'); break;   // the mirror
     case 'x': rect(0, 0, TS, TS, T.wall); rect(0, 12, TS, 4, T.wallTop); rect(1, 1, 14, 10, '#6a4a2a'); rect(2, 2, 12, 8, '#2a4a3a'); rect(3, 4, 5, 1, '#e8e8e8'); rect(4, 6, 7, 1, '#c8c8c8'); break;

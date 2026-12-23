@@ -9,7 +9,7 @@ class ChapterScene {
   update(dt) { this.t += FAST ? 9 : dt; if (this.t > 3.2 || (this.t > 1 && (PRESS.a || PTR.click))) { popScene(this); this.done(); } }
   draw() {
     const a = Math.min(1, this.t / 0.6, (3.2 - this.t) / 0.6);
-    g.globalAlpha = Math.min(0.85, a); rect(0, 0, W, H, '#05030a'); g.globalAlpha = Math.max(0, a);
+    g.globalAlpha = Math.min(0.85, a); fillAll('#05030a'); g.globalAlpha = Math.max(0, a);
     text(this.n === 7 ? 'THE END?' : 'CHAPTER ' + this.n, W / 2, 84, '#c8c0e0', { align: 'center' });
     text(CHAPTERS[this.n].toUpperCase(), W / 2, 98, 'Y', { align: 'center', scale: 2, outline: '#000' });
     g.globalAlpha = 1;
@@ -46,7 +46,7 @@ function storyCanEnter(to) {
   return null;
 }
 async function storyOnEnter(id) {
-  const mp = MAPS[id]; if (typeof sideTick === 'function') { SIDE_NO.clear(); setTimeout(sideTick, 0); }
+  const mp = MAPS[id];
   if (mp.world && !F('visit_' + id)) { setFlag('visit_' + id); await wait(0.6); await say(null, [mp.name + '.', CAT[mp.world].world.desc]); }
   if (id === 'forest' && !F('visit_forest')) { setFlag('visit_forest'); await wait(0.5); await say(null, ['WHISPERWOOD.', 'The trees are so tall the sky disappears. Fireflies blink in the dark.', 'Somewhere ahead, a lantern. And someone humming.']); }
   if (id === 'school' && !F('visit_school')) { setFlag('visit_school'); await say(null, 'Oakmere School. Even on a Saturday, kids come here to battle in the gym.'); }
@@ -175,7 +175,7 @@ async function storyEnding() {
   await say('collector', ['No... NO! Sixty years...', 'My cards... they are... leaving me!']);
   sfx('rumble'); await fade(1, 1, '#ffffff');
   const cine = new CineScene(t => {
-    rect(0, 0, W, H, '#0a0820'); drawRays(W / 2, H / 2, RAINBOW, 20, 320, 0.2, 0.15);
+    fillAll('#0a0820'); drawRays(W / 2, H / 2, RAINBOW, 20, 320, 0.2, 0.15);
     CATS.forEach((c, i) => { const a = i / 10 * Math.PI * 2 + t * 0.2; drawGodHead(c.id, W / 2 - 16 + Math.cos(a) * 130, H / 2 - 30 + Math.sin(a) * 70); });
   });
   pushScene(cine); playMusic('transform'); await fade(0, 1.5);
@@ -194,11 +194,11 @@ async function storyEnding() {
 class CreditsScene {
   constructor(done) { this.done = done; this.t = 0; }
   enter() { playMusic('title'); }
-  update(dt) { this.t += FAST ? 100 : dt; if (this.t > 30 || (this.t > 3 && PRESS.a)) { popScene(this); this.done(); } }
+  update(dt) { this.t += FAST ? 100 : dt; if (this.t > 30 + OY / 11 || (this.t > 3 && PRESS.a)) { popScene(this); this.done(); } }
   draw() {
-    rect(0, 0, W, H, '#05030a'); drawParticles('stars', 0, 0, THEMES.universal);
+    fillAll('#05030a'); fullView(() => drawParticles('stars', 0, 0, THEMES.universal));
     const lines = ['SOULSTER', '', 'AN IDEA BY ISAAC', '', 'STORY, WORLD AND CREATURES', 'ISAAC', '', 'MADE WITH CLAUDE', '', '500 CARDS', '10 GODS', '10 WORLDS', '1 KID', '', 'THE GODS', ...CATS.map(c => c.god.name.toUpperCase() + ', ' + c.god.title.toUpperCase()), '', 'THANK YOU FOR PLAYING!'];
-    lines.forEach((l, i) => { const y = H + 10 + i * 14 - this.t * 22; if (y > -10 && y < H + 10) text(l, W / 2, y, i === 0 ? 'Y' : l === 'ISAAC' ? '#ff9ad0' : 'W', { align: 'center', scale: i === 0 ? 2 : 1 }); });
+    lines.forEach((l, i) => { const y = H + OY + 10 + i * 14 - this.t * 22; if (y > -OY - 20 && y < H + OY + 10) text(l, W / 2, y, i === 0 ? 'Y' : l === 'ISAAC' ? '#ff9ad0' : 'W', { align: 'center', scale: i === 0 ? 2 : 1 }); });
   }
 }
 // the Collector waits at the Soul Gate in chapter 6

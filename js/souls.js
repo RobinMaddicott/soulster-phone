@@ -119,9 +119,9 @@ async function godCalls(cat) {
   await say(null, ['The ground trembles. Every ' + C.name + ' card in your binder starts to glow...', 'All of them. Together. A light pours out of them!']);
   await fade(1, 0.8, '#ffffff');
   const cine = new CineScene(t => {
-    const grd = g.createRadialGradient(W / 2, 60, 10, W / 2, 60, 260); grd.addColorStop(0, shade(col(C.c3), 0.3)); grd.addColorStop(0.4, col(C.c1)); grd.addColorStop(1, col(C.dark)); g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    const grd = g.createRadialGradient(W / 2, 60, 10, W / 2, 60, 260); grd.addColorStop(0, shade(col(C.c3), 0.3)); grd.addColorStop(0.4, col(C.c1)); grd.addColorStop(1, col(C.dark)); g.fillStyle = grd; g.fillRect(-OX, -OY, VW, VH);
     drawRays(W / 2, 60, [C.c1, C.c3, '#ffffff'], 18, 320, 0.15, 0.18);
-    drawParticles(THEMES[cat].parts, 0, 0, THEMES[cat]);
+    fullView(() => drawParticles(THEMES[cat].parts, 0, 0, THEMES[cat]));
     drawGod(cat, W / 2 - 72, Math.min(10, -110 + t * 120), 1.5);
   });
   pushScene(cine); playMusic('transform');
@@ -158,7 +158,7 @@ class ChooseScene {
     if (PRESS.a || FAST) { sfx('select'); popScene(this); this.done(this.list[FAST ? this.list.length - 1 : this.sel].id); }
   }
   draw() {
-    const C = CAT[this.cat]; rect(0, 0, W, H, C.dark); drawRays(W / 2, H / 2, [C.c1, C.c3], 14, 300, 0.1, 0.08);
+    const C = CAT[this.cat]; fillAll(C.dark); drawRays(W / 2, H / 2, [C.c1, C.c3], 14, 300, 0.1, 0.08);
     text(this.title, 8, 6, 'Y', { outline: '#000' });
     const cols = 10, sc = 0.62, tw = Math.round(THUMB_W * sc), th = Math.round(THUMB_H * sc);
     this.list.forEach((c, i) => {
@@ -180,7 +180,7 @@ class TransformScene {
   update(dt) { this.t += FAST ? 10 : dt; if (this.t > 7.5 && (PRESS.a || PTR.click || this.t > 11 || FAST)) { popScene(this); this.done(); } }
   draw() {
     const t = this.t, C = CAT[this.card.cat], cx = W / 2, cy = 110;
-    rect(0, 0, W, H, '#05030a');
+    fillAll('#05030a');
     const k = Math.min(1, t / 3);
     drawRays(cx, cy, [C.c1, C.c3, '#ffffff'], 20, 300, 0.2 + k, 0.1 + k * 0.25);
     // the creature circles the kid and flows into them
@@ -193,7 +193,7 @@ class TransformScene {
     const look = t < 4.4 ? this.before : this.after, pc = personCanvas(look, 'down', 0);
     g.drawImage(pc, cx - 36, cy - 60, pc.width * 3, pc.height * 3);
     if (t > 3.8 && t < 4.4) { g.globalAlpha = (t - 3.8) / 0.6; g.drawImage(silhouette(pc, '#ffffff'), cx - 36, cy - 60, pc.width * 3, pc.height * 3); g.globalAlpha = 1; }
-    if (t > 4.2 && t < 5.6) { g.globalAlpha = 1 - (t - 4.2) / 1.4; rect(0, 0, W, H, '#ffffff'); g.globalAlpha = 1; }
+    if (t > 4.2 && t < 5.6) { g.globalAlpha = 1 - (t - 4.2) / 1.4; fillAll('#ffffff'); g.globalAlpha = 1; }
     if (t > 5) {
       const ta = Math.min(1, (t - 5) / 0.8); g.globalAlpha = ta;
       text('SOUL MERGE!', cx, 14, 'Y', { align: 'center', scale: 2, outline: '#000' });
@@ -210,7 +210,7 @@ async function altarTalk(cat) {
   const C = CAT[cat], god = C.god;
   if (!isOpenWorld(cat)) { await say(null, 'A cold altar. Nothing happens.'); return; }
   sfx('godvoice');
-  const cine = new CineScene(() => { drawWorld(); g.globalAlpha = 0.6; rect(0, 0, W, H, C.dark); g.globalAlpha = 1; drawGod(cat, W / 2 - 48, 2, 1); });
+  const cine = new CineScene(() => { drawWorld(); g.globalAlpha = 0.6; fillAll(C.dark); g.globalAlpha = 1; drawGod(cat, W / 2 - 48, 2, 1); });
   pushScene(cine);
   if (!SV.beaten['guard-' + cat]) await say(cat, [god.lines[Math.floor(TIME) % 3], 'Prove yourself to my guardian, ' + GUARDIANS[cat][0] + '. Then we will talk.']);
   else if (!SV.flags['bless_' + cat]) {

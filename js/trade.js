@@ -85,7 +85,7 @@ class TradeScene {
     return L;
   }
   draw() {
-    drawWorld(false); g.globalAlpha = 0.6; rect(0, 0, W, H, '#05030a'); g.globalAlpha = 1;
+    drawWorld(false); g.globalAlpha = 0.6; fillAll('#05030a'); g.globalAlpha = 1;
     const n = NPCS[this.id], fav = traderFav(this.id), d = tradeDay(this.id);
     // left: their binder
     panel(6, 6, 158, H - 12, this.focus === 'binder' ? 'gold' : 'dark');
@@ -112,4 +112,16 @@ class TradeScene {
     text(v === 'deal' ? 'DEAL!' : v === 'hmm' ? 'HMM...' : v === 'no' ? 'NO WAY!' : 'WHAT WILL THEY SAY?', mx + mw / 2, my + 12, v === 'deal' ? 'g' : v === 'hmm' ? 'y' : v === 'no' ? '#ff5a5a' : '#6a6080', { align: 'center' });
     text('A: CHOOSE   B: BACK', mx + mw / 2, H - 16, '#6a6080', { align: 'center' });
   }
+}
+// talking to a trader: first a choice to chat or trade, then their normal talk
+for (const n of Object.values(NPCS)) {
+  if (n.creature) continue; const orig = n.talk;
+  n.talk = async function () {
+    if (isTrader(n.id) && !n.battle && F('gotStarter')) {
+      const k = await ask(n.id, n.name + ':', ['Chat', 'Trade cards', 'Bye'], { cancel: 2 });
+      if (k === 2) return; if (k === 1) { await openTrade(n.id); return; }
+    }
+    if (orig) return orig.call(this);
+    return say(n.id, '...');
+  };
 }

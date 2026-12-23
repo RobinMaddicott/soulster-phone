@@ -24,7 +24,7 @@ function tapPath(mp, from, to, near) {
 }
 // a tap in the world: work out what was tapped and make a plan
 function tapStart(mp, p, px, py) {
-  const [cx, cy] = camera(), tx = Math.floor((px + cx) / TS), ty = Math.floor((py + cy) / TS);
+  const [wx, wy] = screenToWorld(px, py), tx = Math.floor(wx / TS), ty = Math.floor(wy / TS);
   if (tx < 0 || ty < 0 || tx >= mp.w || ty >= mp.h) return;
   TAP.mark = [tx, ty]; TAP.markT = 0.6;
   if (tx === p.tx && ty === p.ty) { tapCancel(); interact(); return; }

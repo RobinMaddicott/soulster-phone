@@ -132,7 +132,6 @@ function interact() {
     const s = WORLD.npcs[n.id]; s.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[p.dir]; s.timer = 4;
     sfx('talk'); runScript(() => n.talk ? n.talk() : say(n.id, '...')); return;
   }
-  if (typeof sideFind === 'function' && sideFind(mp, fx, fy, p)) return;   // a side quest item
   const spot = mp.spots.find(s => (s.x === fx && s.y === fy) || (s.x === p.tx && s.y === p.ty));
   if (spot && !(SV.found[spot.id] && spot.kind !== 'clue')) { runScript(() => searchSpot(spot)); return; }
   const sign = mp.signs.find(s => s.x === fx && s.y === fy);
@@ -185,20 +184,32 @@ function groundCanvas(mp) {
   // soft edges between grass and path/road (a slightly darker line)
   return (WORLD.groundCache[mp.id] = c);
 }
-function camera() {
-  const mp = WORLD.map, p = WORLD.p, mw = mp.w * TS, mh = mp.h * TS;
-  let cx = Math.round(p.x + 8 - W / 2), cy = Math.round(p.y + 8 - H / 2);
-  cx = mw <= W ? Math.round((mw - W) / 2) : clamp(cx, 0, mw - W);
-  cy = mh <= H ? Math.round((mh - H) / 2) : clamp(cy, 0, mh - H);
+// how much the world is zoomed in (whole numbers: crisp). Small rooms get bigger so they fill the screen; outside, the map must reach every edge.
+function worldZoom(mp) {
+  if (mp.theme === 'inside') return Math.max(1, Math.min(Math.round(VW / ((mp.w - 2) * TS)), Math.round(VH / ((mp.h - 1) * TS))));
+  return Math.max(1, Math.ceil(Math.max(VW / (mp.w * TS), VH / (mp.h * TS))));
+}
+// a point on the screen (box coordinates, like PTR) <-> a point in the world
+function screenToWorld(x, y) { const z = worldZoom(WORLD.map), [cx, cy] = camera(); return [(x + OX) / z + cx, (y + OY) / z + cy]; }
+function worldToScreen(x, y) { const z = worldZoom(WORLD.map), [cx, cy] = camera(); return [(x - cx) * z - OX, (y - cy) * z - OY]; }
+function camera() {   // the world pixel in the top left corner of the screen
+  const mp = WORLD.map, p = WORLD.p, z = worldZoom(mp), vw = VW / z, vh = VH / z, mw = mp.w * TS, mh = mp.h * TS;
+  let cx = Math.round(p.x + 8 - vw / 2), cy = Math.round(p.y + 8 - vh / 2);
+  cx = mw <= vw ? Math.round((mw - vw) / 2) : clamp(cx, 0, Math.floor(mw - vw));
+  cy = mh <= vh ? Math.round((mh - vh) / 2) : clamp(cy, 0, Math.floor(mh - vh));
   return [cx, cy];
 }
 function drawWorld(hud = true) {
-  const mp = WORLD.map; if (!mp) return; const T = THEMES[mp.theme], p = WORLD.p;
-  rect(0, 0, W, H, mp.theme === 'inside' ? '#120c18' : (T.sky || '#1a1020'));
+  const mp = WORLD.map; if (!mp) return; const T = THEMES[mp.theme], p = WORLD.p, zoom = worldZoom(mp), vw = Math.ceil(VW / zoom), vh = Math.ceil(VH / zoom);
+  g.save(); g.translate(-OX, -OY); g.scale(zoom, zoom);   // from here (0, 0) = the corner of the screen, in world pixels
+  rect(0, 0, vw, vh, mp.theme === 'inside' ? '#120c18' : (T.sky || '#1a1020'));
   const [cx, cy] = camera();
+  // rooms: the brick walls of the building go on to the edges of the screen
+  if (mp.theme === 'inside') for (let y = Math.floor(cy / TS); y * TS < cy + vh; y++) for (let x = Math.floor(cx / TS); x * TS < cx + vw; x++)
+    if (x < 0 || y < 0 || x >= mp.w || y >= mp.h) g.drawImage(tileCanvas('inside', 'X', 0), x * TS - cx, y * TS - cy);
   g.drawImage(groundCanvas(mp), -cx, -cy);
   // moving water sparkles
-  const x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(mp.w, x0 + W / TS + 2), y1 = Math.min(mp.h, y0 + H / TS + 2);
+  const x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(mp.w, x0 + Math.ceil(vw / TS) + 2), y1 = Math.min(mp.h, y0 + Math.ceil(vh / TS) + 2);
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (mp.rows[y][x] === '~') {
     const ph = (TIME * 1.5 + hash(x, y) * 6) % 6; if (ph < 1.2) { g.globalAlpha = 0.6 * (1 - Math.abs(ph - 0.6) / 0.6); rect(x * TS - cx + 3 + hash(x, y, 'a') * 8, y * TS - cy + 4 + hash(x, y, 'b') * 8, 3, 1, T.liquid2); g.globalAlpha = 1; }
   }
@@ -230,29 +241,29 @@ function drawWorld(hud = true) {
     const ph = (TIME + hash(s.id) * 9) % (s.hidden ? 7 : 1.6); if (ph > 0.5) continue;
     const sx = s.x * TS - cx + 8, sy = s.y * TS - cy + 4, a = 1 - Math.abs(ph - 0.25) / 0.25;
     g.globalAlpha = a; rect(sx - 2, sy, 5, 1, '#ffffff'); rect(sx, sy - 2, 1, 5, '#ffffff'); rect(sx, sy, 1, 1, 'Y'); g.globalAlpha = 1; }
-  if (typeof sideDraw === 'function') sideDraw(mp, cx, cy);
   if (typeof tapDraw === 'function') tapDraw(cx, cy);
   // the god worlds have their own light and particles
-  if (T.tint) { g.fillStyle = T.tint; g.fillRect(0, 0, W, H); }
-  if (T.parts) drawParticles(T.parts, cx, cy, T);
-  if (mp.theme === 'town') { const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, 'rgba(255,240,200,0.06)'); grd.addColorStop(1, 'rgba(40,20,60,0.06)'); g.fillStyle = grd; g.fillRect(0, 0, W, H); }
+  if (T.tint) { g.fillStyle = T.tint; g.fillRect(0, 0, vw, vh); }
+  if (T.parts) drawParticles(T.parts, cx, cy, T, vw, vh);
+  if (mp.theme === 'town') { const grd = g.createLinearGradient(0, 0, 0, vh); grd.addColorStop(0, 'rgba(255,240,200,0.06)'); grd.addColorStop(1, 'rgba(40,20,60,0.06)'); g.fillStyle = grd; g.fillRect(0, 0, vw, vh); }
+  g.restore();
   if (hud) drawHud();
 }
-function drawParticles(kind, cx, cy, T) {
-  for (let i = 0; i < 26; i++) {
+function drawParticles(kind, cx, cy, T, vw = VW, vh = VH) {   // over a view of vw x vh (menus: inside fullView)
+  for (let i = 0; i < Math.round(26 * Math.max(1, vw * vh / (W * H))); i++) {
     const sp = 6 + hash(kind, i) * 14, ph = (TIME * sp / 60 + hash(kind, 'p', i)) % 1;
-    let x = (hash(kind, 'x', i) * (W + 40) - cx * 0.3) % (W + 40), y; if (x < 0) x += W + 40; x -= 20;
+    let x = (hash(kind, 'x', i) * (vw + 40) - cx * 0.3) % (vw + 40), y; if (x < 0) x += vw + 40; x -= 20;
     const up = ['bubbles', 'embers', 'wisps', 'fireflies', 'runes'].includes(kind);
-    y = up ? H - ph * (H + 20) : -10 + ph * (H + 20);
+    y = up ? vh - ph * (vh + 20) : -10 + ph * (vh + 20);
     x += Math.sin(TIME * 1.5 + i) * 4;
     const a = Math.sin(ph * Math.PI);
     g.globalAlpha = a * 0.8;
     if (kind === 'bubbles') { frame(x, y, 3, 3, '#bfefff'); }
     else if (kind === 'embers') rect(x, y, 1 + (i % 2), 1 + (i % 2), i % 3 ? '#ffb040' : '#ff5a10');
     else if (kind === 'fireflies') { if (Math.sin(TIME * 4 + i * 2) > 0) { rect(x, y, 2, 2, '#f6f080'); g.globalAlpha = a * 0.3; rect(x - 1, y - 1, 4, 4, '#f6f080'); } }
-    else if (kind === 'eyes') { if (Math.sin(TIME * 0.7 + i * 3) > 0.6) { rect(x, (hash(kind, 'y', i) * H), 2, 1, '#ff2a55'); rect(x + 4, (hash(kind, 'y', i) * H), 2, 1, '#ff2a55'); } }
+    else if (kind === 'eyes') { if (Math.sin(TIME * 0.7 + i * 3) > 0.6) { rect(x, (hash(kind, 'y', i) * vh), 2, 1, '#ff2a55'); rect(x + 4, (hash(kind, 'y', i) * vh), 2, 1, '#ff2a55'); } }
     else if (kind === 'runes') { const r = ['+', 'X', 'O', '*'][i % 4]; text(r, x, y, '#7af8ff'); }
-    else if (kind === 'stars') { const yy = hash(kind, 'y', i) * H; if (Math.sin(TIME * 2 + i) > -0.2) { rect(x, yy, 1, 1, '#ffffff'); if (i % 5 === 0) { rect(x - 1, yy, 3, 1, '#c0e4ff'); rect(x, yy - 1, 1, 3, '#c0e4ff'); } } }
+    else if (kind === 'stars') { const yy = hash(kind, 'y', i) * vh; if (Math.sin(TIME * 2 + i) > -0.2) { rect(x, yy, 1, 1, '#ffffff'); if (i % 5 === 0) { rect(x - 1, yy, 3, 1, '#c0e4ff'); rect(x, yy - 1, 1, 3, '#c0e4ff'); } } }
     else if (kind === 'hearts') text('♥', x, y, i % 2 ? '#ff8ab8' : '#ffffff');
     else if (kind === 'feathers') { rect(x, y, 3, 1, '#ffffff'); rect(x + 1, y + 1, 2, 1, '#e8e0c8'); }
     else if (kind === 'ash') rect(x, y, 1, 1, i % 2 ? '#8a8a8a' : '#ff4040');
@@ -279,13 +290,13 @@ function drawAura(x, y) {
   g.globalAlpha = 1;
 }
 function drawHud() {
-  const mp = WORLD.map;
+  const mp = WORLD.map, L = HUDR.l, R = HUDR.r, top = HUDR.t, B = HUDR.b;   // the corners of the screen (between the buttons on a phone)
   // coins (top right)
   const s = String(SV.coins), w = textW(s) + 20;
-  panel(W - w - 4, 4, w, 14, 'dark'); draw(coinIcon(), W - w + 2, 8); text(s, W - 9, 9, 'Y', { align: 'right' });
+  panel(R - w - 4, top + 4, w, 14, 'dark'); draw(coinIcon(), R - w + 2, top + 8); text(s, R - 9, top + 9, 'Y', { align: 'right' });
   // place name when you arrive
-  if (WORLD.banner > 0) { const a = Math.min(1, WORLD.banner / 0.5); g.globalAlpha = a; const nw = textW(mp.name) + 16; panel(6, 4, nw, 14, 'gold'); text(mp.name, 14, 9, 'Y'); g.globalAlpha = 1; }
+  if (WORLD.banner > 0) { const a = Math.min(1, WORLD.banner / 0.5); g.globalAlpha = a; const nw = textW(mp.name) + 16; panel(L + 6, top + 4, nw, 14, 'gold'); text(mp.name, L + 14, top + 9, 'Y'); g.globalAlpha = 1; }
   // the current quest goal (small, bottom left)
-  const goal = typeof currentGoal === 'function' ? currentGoal() : ''; if (goal && !worldBusy()) { g.globalAlpha = 0.85; const gw = Math.min(W - 70, textW('► ' + goal) + 10); rect(4, H - 14, gw, 11, '#0d0a16'); text('► ' + goal, 8, H - 11, '#ffe070'); g.globalAlpha = 1; }
-  if (!document.body.classList.contains('touch') && SV.playTime < 60 && !worldBusy()) { const hw = textW('ARROWS: WALK   Z/SPACE: TALK   M: MENU') + 8; g.globalAlpha = 0.85; rect(W - hw - 4, H - 27, hw, 11, '#0d0a16'); g.globalAlpha = 1; text('ARROWS: WALK   Z/SPACE: TALK   M: MENU', W - 8, H - 24, '#c8c0e0', { align: 'right' }); }
+  const goal = typeof currentGoal === 'function' ? currentGoal() : ''; if (goal && !worldBusy()) { g.globalAlpha = 0.85; const gw = textW('► ' + goal) + 10; rect(L + 4, B - 14, gw, 11, '#0d0a16'); text('► ' + goal, L + 8, B - 11, '#ffe070'); g.globalAlpha = 1; }
+  if (!document.body.classList.contains('touch') && SV.playTime < 60 && !worldBusy()) { const hw = textW('ARROWS: WALK   Z/SPACE: TALK   M: MENU') + 8; g.globalAlpha = 0.85; rect(R - hw - 4, B - 27, hw, 11, '#0d0a16'); g.globalAlpha = 1; text('ARROWS: WALK   Z/SPACE: TALK   M: MENU', R - 8, B - 24, '#c8c0e0', { align: 'right' }); }
 }

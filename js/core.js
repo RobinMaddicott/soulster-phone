@@ -1,6 +1,6 @@
 // SOULSTER core: the pixel screen, colours, random numbers, controls (keys, touch, mouse), saving, scenes.
 // Every js file is a plain script; they all share one global scope (no two files may use the same top-level name).
-const W = 384, H = 216;           // the game's own pixel size; the page scales it up by a whole number (crisp)
+const W = 384, H = 216;           // the safe box for menus and battles, in game pixels (the picture is bigger: see VW, VH below)
 const cv = document.getElementById('game');
 let g = cv.getContext('2d');
 g.imageSmoothingEnabled = false;
@@ -34,29 +34,40 @@ function hash(...parts) {
   h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296;
 }
 
-// ---------- screen size: whole-number zoom, letterboxed; phones get touch buttons ----------
-let ZOOM = 1;
+// ---------- screen size: the game fills the WHOLE screen (Isaac, 2026-12-23) ----------
+// W x H (384 x 216) is the safe box: menus, talking and battles are laid out inside it. The picture itself is VW x VH, always the
+// shape of the screen, so there are never empty borders. The safe box sits OX, OY inside it: scenes draw with (0, 0) = the corner of
+// the box, and anything from -OX to VW - OX is visible. Use fillAll() for backgrounds, never rect(0, 0, W, H).
+let ZOOM = 1, VW = W, VH = H, OX = 0, OY = 0;
+let HUDR = { l: 0, t: 0, r: W, b: H };   // where the coins, place name and goal go (box coordinates; clear of notch and buttons)
 // the notch / rounded corners of a phone (CSS safe areas), read once from a hidden probe
 function safeArea() {
   let el = document.getElementById('safeProbe');
   if (!el) { el = document.createElement('div'); el.id = 'safeProbe'; el.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(el); }
   const s = getComputedStyle(el); return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 };
 }
-function sizeScreen() {
-  const portrait = innerHeight > innerWidth, B = document.body, land = !!(B.classList.contains && B.classList.contains('touch')) && !portrait;
-  B.classList.toggle('portrait', portrait); B.classList.toggle('land', land);
-  let roomW = innerWidth, room = portrait ? innerHeight * 0.62 : innerHeight;
-  if (land) {   // phone held sideways: the buttons get their own bands left and right, so they never cover the game
-    const sa = safeArea(), band = Math.round(Math.min(190, Math.max(132, innerWidth * 0.16))), side = Math.max(sa.l, sa.r);
-    const st = B.style; st.setProperty('--band', band + 'px'); st.setProperty('--side', side + 'px');
-    st.setProperty('--bs', Math.floor((band - 14) / 3) + 'px'); st.setProperty('--ab', Math.min(64, Math.floor(band * 0.44)) + 'px');
-    roomW = innerWidth - 2 * (band + side); room = innerHeight - sa.t - sa.b;
-  }
-  ZOOM = Math.max(1, Math.floor(Math.min(roomW / W, room / H)));
-  // on a small screen a whole number would leave big borders: allow a fraction there (still crisp enough)
-  if (ZOOM < 3) ZOOM = Math.max(0.5, Math.min(roomW / W, room / H));
-  cv.style.width = Math.floor(W * ZOOM) + 'px'; cv.style.height = Math.floor(H * ZOOM) + 'px';
+// works out the picture for a screen of w x h (no drawing, so the robot can test every phone size)
+function screenPlan(w, h, dpr, touch, sa) {
+  const portrait = h > w, land = touch && !portrait, side = Math.max(sa.l, sa.r);
+  const band = land ? Math.round(Math.min(190, Math.max(132, w * 0.16))) : 0;   // the touch buttons left and right of the safe box
+  const roomW = land ? w - 2 * (band + side) : w - sa.l - sa.r, roomH = portrait && touch ? h * 0.62 : h - sa.t - sa.b;
+  // k = real screen dots per game pixel: a whole number is the crispest; a fraction when that would make the menus much smaller
+  const raw = Math.max(0.5, Math.min(roomW / W, roomH / H) * dpr), low = Math.floor(raw), k = touch || raw < 3 || raw / low > 1.2 ? raw : low;
+  const z = k / dpr, vw = Math.ceil(w / z - 0.001), vh = Math.ceil(h / z - 0.001);
+  const ox = Math.floor((vw - W) / 2), oy = Math.max(0, Math.floor(portrait && touch ? (roomH / z - H) / 2 : (vh - H) / 2));
+  const hud = { l: land ? 0 : -ox + Math.ceil(sa.l / z), r: land ? W : vw - ox - Math.ceil(sa.r / z), t: -oy + Math.ceil(sa.t / z), b: (portrait && touch ? Math.floor(roomH / z) : vh - Math.ceil(sa.b / z)) - oy };
+  return { portrait, land, band, side, z, vw, vh, ox, oy, hud };
 }
+function sizeScreen() {
+  const B = document.body, S = screenPlan(innerWidth, innerHeight, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1, !!(B.classList.contains && B.classList.contains('touch')), safeArea());
+  B.classList.toggle('portrait', S.portrait); B.classList.toggle('land', S.land);
+  if (S.land) { const st = B.style; st.setProperty('--band', S.band + 'px'); st.setProperty('--side', S.side + 'px');
+    st.setProperty('--bs', Math.floor((S.band - 14) / 3) + 'px'); st.setProperty('--ab', Math.min(64, Math.floor(S.band * 0.44)) + 'px'); }
+  ZOOM = S.z; VW = S.vw; VH = S.vh; OX = S.ox; OY = S.oy; HUDR = S.hud;
+  if (cv.width !== VW) cv.width = VW; if (cv.height !== VH) cv.height = VH;
+  cv.style.width = VW * ZOOM + 'px'; cv.style.height = VH * ZOOM + 'px';
+}
+addEventListener('orientationchange', () => setTimeout(sizeScreen, 250));
 addEventListener('resize', sizeScreen);
 // full screen: F key, the FULL button (phones), the title screen and SETTINGS
 function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -100,11 +111,11 @@ for (const el of document.querySelectorAll('.tb')) {
 }
 function alertFull() { if (typeof toast === 'function') toast('Full screen: use Share > Add to Home Screen', '#ffcf40'); }
 addEventListener('touchstart', () => { if (!(document.body.classList.contains && document.body.classList.contains('touch'))) { document.body.classList.add('touch'); sizeScreen(); } }, { passive: true });
-if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) { document.body.classList.add('touch'); sizeScreen(); }
 // mouse / finger on the game picture: menus can be clicked or tapped
 const PTR = { x: -1, y: -1, click: false, down: false };
 let HITS = [], HOVER = null;   // clickable areas made while drawing this frame
-function toGame(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+function toGame(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * VW - OX, y: (e.clientY - r.top) / r.height * VH - OY }; }
 cv.addEventListener('pointerdown', e => { const p = toGame(e); PTR.x = p.x; PTR.y = p.y; PTR.down = true; PTR.click = true; audioWake(); });
 cv.addEventListener('pointermove', e => { const p = toGame(e); PTR.x = p.x; PTR.y = p.y; });
 addEventListener('pointerup', () => { PTR.down = false; });
@@ -152,6 +163,8 @@ function topScene() { return SCENES[SCENES.length - 1]; }
 // ---------- small drawing helpers ----------
 function col(c) { return PAL[c] || c; }
 function rect(x, y, w, h, c) { g.fillStyle = col(c); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function fillAll(c) { rect(-OX, -OY, VW, VH, c); }   // the whole screen, edge to edge
+function fullView(fn) { g.save(); g.translate(-OX, -OY); fn(); g.restore(); }   // draw with (0, 0) = the corner of the screen
 function frame(x, y, w, h, c) { rect(x, y, w, 1, c); rect(x, y + h - 1, w, 1, c); rect(x, y, 1, h, c); rect(x + w - 1, y, 1, h, c); }
 function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return c; }
 // a colour made lighter (+) or darker (-), amount -1..1
